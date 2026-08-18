@@ -49,4 +49,36 @@ contract MyTokenTest is Test {
         vm.expectRevert();
         myToken.mint(user, tokensToMint);
     }
+
+    function test__adminCanGrantBurnerRole() public {
+        vm.startPrank(admin);
+        myToken.grantRole(myToken.BURNER_ROLE(), burner);
+        vm.stopPrank();
+
+        assertTrue(myToken.hasRole(myToken.BURNER_ROLE(), burner));
+    }
+
+    function test__addressWithBurnerRoleCanBurnTheTokens() public {
+        uint256 tokensToMint = 100 ether;
+        uint256 tokensToBurn = 40 ether;
+
+        vm.startPrank(admin);
+        myToken.grantRole(myToken.MINTER_ROLE(), minter);
+        myToken.grantRole(myToken.BURNER_ROLE(), burner);
+        vm.stopPrank();
+
+        vm.prank(minter);
+        myToken.mint(user, tokensToMint);
+
+        vm.prank(burner);
+        myToken.burn(user, tokensToBurn);
+
+        assertEq(myToken.balanceOf(user), tokensToMint - tokensToBurn);
+    }
+
+    function test__addressWithoutBurnerRoleReverts() public {
+        vm.prank(user);
+        vm.expectRevert();
+        myToken.burn(admin, 10 ether);
+    }
 }
